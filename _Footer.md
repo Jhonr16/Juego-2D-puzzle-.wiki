@@ -1,4 +1,4 @@
-# Proyecto Pixel Maze 
+# Proyecto No Way Out
 
 Proyecto desarrollado en Java que implementa un juego de estrategia, precisión y resolución de acertijos en 2D inspirado en el estilo clásico de World's Hardest Game. El sistema permite al jugador controlar un personaje a través de intrincados laberintos y tableros restrictivos, con el objetivo de llegar a la zona de meta esquivando enemigos en patrullaje constante, evitando trampas letales y recolectando objetos clave (como monedas o llaves) necesarios para abrir el paso.
 
