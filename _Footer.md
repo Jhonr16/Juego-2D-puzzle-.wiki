@@ -2,7 +2,7 @@
 
 Juego 2D de precisión y resolución de acertijos, desarrollado en **Java** e inspirado en el estilo clásico de *The World's Hardest Game*. El jugador controla un cuadrado azul dentro de una arena con muros, esquiva enemigos que patrullan sin parar, recoge todas las monedas del nivel y llega a la zona de meta (verde). Cada choque con un enemigo reinicia el nivel y suma una muerte.
 
-El sistema gestiona el movimiento en tiempo real mediante eventos de teclado y un bucle de juego (~60 FPS), la detección de colisiones (jugador–muros, jugador–enemigos, jugador–monedas y enemigos–muros), el contador de muertes y el tiempo total. Al terminar los 12 niveles se guarda el récord (nombre, tiempo y muertes) en una base de datos PostgreSQL en la nube (Neon) y se muestra el Top 5 de mejores tiempos.
+El sistema gestiona el movimiento en tiempo real mediante eventos de teclado y un bucle de juego (~60 FPS), la detección de colisiones (jugador–muros, jugador–enemigos, jugador–monedas y enemigos–muros), el contador de muertes y el tiempo total. Al terminar los 6 niveles se guarda el récord (nombre, tiempo y muertes) en una base de datos PostgreSQL en la nube (Neon) y se muestra el Top 5 de mejores tiempos.
 
 ---
 
