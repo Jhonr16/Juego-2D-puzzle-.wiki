@@ -19,7 +19,7 @@ El sistema gestiona el movimiento en tiempo real mediante eventos de teclado y u
 
 1. Recoge **todas las monedas** del nivel: la meta solo se activa (cambia a verde claro) cuando las tienes todas.
 2. Tocar un enemigo rojo te devuelve al inicio del nivel y suma +1 muerte.
-3. Son **12 niveles** de dificultad progresiva. El récord es el menor tiempo total para completarlos todos.
+3. Son **6 niveles** de dificultad progresiva. El récord es el menor tiempo total para completarlos todos.
 
 ---
 
