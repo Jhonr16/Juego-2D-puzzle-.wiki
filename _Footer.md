@@ -1,8 +1,8 @@
 # Proyecto No Way Out
 
-Juego 2D de precisión y resolución de acertijos, desarrollado en **Java** e inspirado en el estilo clásico de *The World's Hardest Game*. El jugador controla un cuadrado azul dentro de una arena con muros, esquiva enemigos que patrullan sin parar, recoge todas las monedas del nivel y llega a la zona de meta (verde). Cada choque con un enemigo reinicia el nivel y suma una muerte.
+Juego 2D de precisión y resolución de acertijos, desarrollado en **Java** e inspirado en el estilo clásico de *The World's Hardest Game*. El jugador controla un cuadrado azul dentro de una arena con muros, esquiva enemigos rojos que patrullan sin parar, recoge todas las monedas del nivel y llega a la zona de salida (o regresa al inicio cuando el nivel es de retorno/señuelo). Cada choque con un enemigo reinicia el nivel y suma una muerte.
 
-El sistema gestiona el movimiento en tiempo real mediante eventos de teclado y un bucle de juego (~60 FPS), la detección de colisiones (jugador–muros, jugador–enemigos, jugador–monedas y enemigos–muros), el contador de muertes y el tiempo total. Al terminar los 6 niveles se guarda el récord (nombre, tiempo y muertes) en una base de datos PostgreSQL en la nube (Neon) y se muestra el Top 5 de mejores tiempos.
+El sistema gestiona el movimiento en tiempo real mediante eventos de teclado y un bucle de juego con `javax.swing.Timer`, la detección de colisiones (jugador–muros, jugador–enemigos, jugador–monedas, salida/retorno y enemigos–muros/límites/zona segura), el contador de muertes y el tiempo total. Al completar los 12 niveles se guarda el récord (nombre, niveles completados, tiempo y muertes) en una base de datos PostgreSQL en la nube (Neon) y se muestra el Top 5 de mejores tiempos.
 
 ---
 
@@ -12,51 +12,46 @@ El sistema gestiona el movimiento en tiempo real mediante eventos de teclado y u
 |---|---|
 | `W A S D` o flechas | Mover al jugador |
 | `R` | Reiniciar el nivel actual |
-| `P` | Pausar / continuar (el tiempo no corre en pausa) |
-| `ESC` | Volver al menú |
+| `ESC` | Volver al menú principal |
 
 ### Reglas
 
-1. Recoge **todas las monedas** del nivel: la meta solo se activa (cambia a verde claro) cuando las tienes todas.
-2. Tocar un enemigo rojo te devuelve al inicio del nivel y suma +1 muerte.
-3. Son **6 niveles** de dificultad progresiva. El récord es el menor tiempo total para completarlos todos.
+1. Recoge **todas las monedas** del nivel: la salida correspondiente se ilumina en verde claro cuando las tienes todas.
+2. En algunos niveles especiales (`No Way Out`), tras recoger las monedas la salida real es tu zona de inicio en lugar de la zona derecha.
+3. Tocar un enemigo rojo te devuelve al inicio del nivel y suma **+1 muerte**.
+4. Son **12 niveles** de dificultad progresiva. El récord se ordena por menor tiempo total y menos muertes para completarlos todos.
 
 ---
 
 ## Componentes técnicos
 
-* **Lenguaje:** Java 21
-* **Interfaz gráfica / gráficos 2D:** Swing y Java 2D (`JFrame`, `JPanel`, `Graphics2D`, `javax.swing.Timer`)
-* **Construcción:** Maven (con Lombok para getters y setters)
-* **Persistencia:** PostgreSQL en Neon vía JDBC; las consultas se ejecutan fuera del hilo de la interfaz con `SwingWorker` para no congelar la ventana
-* **Paradigma:** Programación Orientada a Objetos
-* **Estados del juego:** Menú → Jugando ⇄ Pausa → Victoria (guardado de récord). No existe "Game Over": como en el juego original, morir reinicia el nivel y se cuenta en el marcador.
-* **Estructuras de datos:** `List` (`ArrayList` / `List.of`) para niveles, enemigos, muros y monedas; `Set` (`HashSet`) para las teclas presionadas; `Rectangle.intersects` para las colisiones.
+- **Lenguaje:** Java
+- **Interfaz gráfica / gráficos 2D:** Swing y Java 2D (`JFrame`, `JPanel`, `CardLayout`, `Graphics2D`, `javax.swing.Timer`)
+- **Construcción:** Maven (con Lombok para getters, setters y constructores)
+- **Persistencia:** PostgreSQL en Neon vía JDBC (`DriverManager`, `PreparedStatement`, `ResultSet`) con SSL y variables de entorno (`PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`, `PGSSLMODE`, `PGCHANNELBINDING`)
+- **Paradigma:** Programación Orientada a Objetos
+- **Estados del juego:** Menú (`StartPanel`) → Jugando (`GamePanel`) → Victoria (guardado y consulta de récord en Neon). No existe "Game Over": morir reinicia el nivel y suma en el contador de muertes.
+- **Estructuras de datos:** `List` (`ArrayList` / `List.of`) para niveles, enemigos, muros y monedas; `Set` (`HashSet`) para las teclas presionadas; `Rectangle.intersects` para las colisiones.
 
 ### Pilares de la POO aplicados
 
-* **Encapsulamiento:** atributos privados o protegidos, accedidos mediante getters y setters.
-* **Abstracción:** la clase abstracta `Enemy` y la interfaz `Collidable` definen *qué* hace una entidad sin decir *cómo*.
-* **Herencia:** `LinearEnemy`, `OscillatingEnemy` y `OrbitingEnemy` extienden `Enemy`; `Player`, `Wall`, `GoalZone` y `KeyItem` implementan `Collidable`.
-* **Polimorfismo:** `GamePanel` recorre una `List<Enemy>` y llama a `update()` y `onWallHit()` sin saber qué tipo de enemigo es; cada subclase responde a su manera.
+- **Encapsulamiento:** atributos privados en las clases del modelo (`Player`, `Enemy`, `KeyItem`, `Wall`, `GoalZone`, `LevelData`, `TimeRecord`) y en `DatabaseManager` / paneles de `ui`, con acceso controlado mediante getters y setters.
+- **Abstracción y modelado del dominio:** las clases de `model` representan los elementos del juego y sus áreas de colisión (`getBounds()`), mientras `Enemy` abstrae el movimiento según `MovementPattern` (`HORIZONTAL`, `VERTICAL`, `CIRCLE`) y el radio de spawn seguro.
+- **Composición y agregación:** `GameFrame` gestiona las vistas con `CardLayout` y `DatabaseManager`; `LevelData` agrupa muros, monedas, enemigos y zona de meta de cada nivel; `GamePanel` coordina al jugador, el nivel activo y el bucle del juego.
+- **Polimorfismo:** `GamePanel` recorre una `List<Enemy>` y delega el comportamiento de cada enemigo llamando a `enemy.update(player, currentLevel.getWalls())`, resolviendo cada patrón de movimiento de forma distinta según su `MovementPattern`.
 
 ### Arquitectura, principios de diseño y patrones
 
-* **Organización por paquetes:** `model` (entidades), `level` (construcción de niveles), `ui` (ventanas y bucle de juego) y `database` (persistencia).
-* **Abierto/Cerrado:** agregar un tipo de enemigo nuevo es crear una subclase de `Enemy`; no hay que tocar `GamePanel`.
-* **Sustitución de Liskov:** cualquier `Enemy` puede usarse donde se espera un `Enemy`.
-* **Segregación de interfaces:** `Collidable` es una interfaz mínima (un solo método).
-* **Responsabilidad única (parcial):** cada paquete tiene un rol claro, pero `GamePanel` todavía reúne entrada, lógica y dibujo (ver *Trabajo futuro*).
-* **Patrones:** *Fábrica estática* (`LevelFactory.createLevels()` construye todos los niveles) y comportamiento intercambiable por polimorfismo, afín al patrón *Strategy*, en el movimiento de los enemigos.
+- **Organización por paquetes:** `ui` (`GameFrame`, `StartPanel`, `GamePanel`), `model` (`Player`, `Enemy`, `MovementPattern`, `KeyItem`, `Wall`, `GoalZone`, `LevelData`, `TimeRecord`), `level` (`LevelFactory`), `database` (`DatabaseManager`) y `puzzle` (`Main`).
+- **Gestión de vistas sin fugas:** `GameFrame` utiliza `CardLayout` y limpia/reemplaza la instancia activa de `GamePanel` al cambiar de vista, devolviendo el foco de teclado al componente activo.
+- **Patrones:** *Factory Method / Fábrica estática* (`LevelFactory.createLevels()` y métodos de creación `Enemy.horizontal`, `Enemy.vertical`, `Enemy.circle`) para construir niveles y enemigos, junto con selección de comportamiento de movimiento por patrón (`MovementPattern`).
 
 ---
 
-## Tipos de enemigos
+## Patrones de movimiento de enemigos
 
-| Clase | Movimiento |
+| Patrón (`MovementPattern`) | Movimiento |
 |---|---|
-| `LinearEnemy` | Va y viene en línea recta entre unos límites y rebota contra los muros |
-| `OscillatingEnemy` | Oscila de forma sinusoidal alrededor de un punto |
-| `OrbitingEnemy` | Gira en círculo alrededor de un centro |
-
----
+| `HORIZONTAL` | Se desplaza horizontalmente entre límites y rebota ante muros, bordes o zona segura |
+| `VERTICAL` | Se desplaza verticalmente entre límites y rebota ante muros, bordes o zona segura |
+| `CIRCLE` | Gira en órbita circular alrededor de un centro (`centerX`, `centerY`) con radio y velocidad angular |
