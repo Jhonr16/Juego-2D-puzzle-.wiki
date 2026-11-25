@@ -1,5 +1,4 @@
-# Diagrama de Clases UML - Pixel Maze 
-
+# Diagrama de Clases UML 
 Se presenta el diagrama de clases que estructura la arquitectura del sistema bajo los principios de la Programación Orientada a Objetos, herencia, polimorfismo y diseño modular.
 
 ## Diagrama
